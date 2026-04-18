@@ -1,0 +1,6 @@
+assignment_wagon_data.csv
+output/flagged_data.csv
+__pycache__/
+venv_wagon/
+*.pyc
+.env

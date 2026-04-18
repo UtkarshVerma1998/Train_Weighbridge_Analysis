@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weighbridge Analysis Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@700;900&display=swap');
+:root{--bg:#0a0e17;--sf:#111827;--sf2:#1a2332;--bd:#1e2d3d;--tx:#e2e8f0;--tx2:#94a3b8;--ac:#3b82f6;--ac2:#818cf8;--am:#f59e0b;--rd:#ef4444;--gn:#10b981;--pk:#ec4899;--pp:#8b5cf6}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif}
+.hero{padding:60px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;background:radial-gradient(circle at 30% 40%,rgba(59,130,246,.08) 0%,transparent 50%)}
+.hero h1{font-family:'Playfair Display',serif;font-size:3rem;font-weight:900;background:linear-gradient(135deg,#e2e8f0,#3b82f6,#818cf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent;position:relative;max-width:800px;line-height:1.1}
+.hero .sub{font-size:1.1rem;color:var(--tx2);margin-top:14px;max-width:600px;position:relative;line-height:1.6}
+.stats{display:flex;gap:24px;margin-top:32px;position:relative;flex-wrap:wrap}
+.st{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:18px 24px;min-width:140px}
+.st .n{font-family:'JetBrains Mono',monospace;font-size:1.8rem;font-weight:700;color:var(--ac)}
+.st .l{font-size:.82rem;color:var(--tx2);margin-top:2px}
+.sec{padding:32px 60px}
+.sec-t{font-family:'Playfair Display',serif;font-size:1.8rem;font-weight:700;margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.sec-t .nm{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--ac);background:rgba(59,130,246,.12);padding:3px 9px;border-radius:5px}
+.sec-d{color:var(--tx2);max-width:700px;margin-bottom:24px;line-height:1.6}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:24px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;margin-bottom:24px}
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:24px}
+.cd h3{font-size:1rem;font-weight:600;margin-bottom:14px}
+.cd canvas{width:100%!important;max-height:280px}
+.dv{height:1px;background:linear-gradient(90deg,transparent,var(--bd),transparent);margin:16px 0}
+.tv{display:flex;align-items:center;gap:3px;margin:20px 0;overflow-x:auto;padding:10px 0}
+.wb{min-width:32px;height:38px;border-radius:5px;display:flex;align-items:center;justify-content:center;font-size:.5rem;font-family:'JetBrains Mono',monospace;color:#fff;transition:transform .2s;cursor:default;position:relative}
+.wb:hover{transform:scale(1.4);z-index:10}
+.wb.en{background:var(--rd);min-width:48px}.wb.ca{background:var(--ac)}.wb.di{background:var(--am)}.wb.gv{background:var(--gn);min-width:48px}
+.wb .tt{display:none;position:absolute;bottom:46px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid var(--bd);border-radius:7px;padding:7px 11px;white-space:nowrap;font-size:.72rem;z-index:100}
+.wb:hover .tt{display:block}
+.fl{display:flex;flex-direction:column;gap:0;margin:20px 0}
+.fs{display:flex;gap:16px;padding:16px 0;border-left:3px solid var(--bd);margin-left:18px;padding-left:20px;position:relative}
+.fs::before{content:'';position:absolute;left:-7px;top:16px;width:11px;height:11px;border-radius:50%;background:var(--ac);border:3px solid var(--bg)}
+.fs .sn{font-family:'JetBrains Mono',monospace;font-size:.75rem;color:var(--ac);background:rgba(59,130,246,.1);padding:3px 8px;border-radius:4px;height:fit-content;white-space:nowrap}
+.fs .sb h4{margin-bottom:4px;font-size:.95rem}.fs .sb p{color:var(--tx2);font-size:.85rem;line-height:1.5}
+.dt{width:100%;border-collapse:collapse;font-size:.78rem;font-family:'JetBrains Mono',monospace}
+.dt th{text-align:left;padding:8px 10px;color:var(--tx2);font-weight:600;border-bottom:2px solid var(--bd);font-size:.7rem;text-transform:uppercase;letter-spacing:.5px}
+.dt td{padding:6px 10px;border-bottom:1px solid var(--bd)}.dt tr:hover{background:rgba(59,130,246,.04)}
+.bg{padding:2px 7px;border-radius:4px;font-size:.65rem;font-weight:600}
+.bg.df{background:rgba(59,130,246,.12);color:var(--ac)}.bg.di{background:rgba(245,158,11,.12);color:var(--am)}
+.bg.gu{background:rgba(16,185,129,.12);color:var(--gn)}.bg.pa{background:rgba(16,185,129,.12);color:var(--gn)}
+.bg.fa{background:rgba(239,68,68,.12);color:var(--rd)}
+.cx{background:rgba(239,68,68,.04);border:1px solid rgba(239,68,68,.18);border-radius:10px;padding:16px 20px;margin:14px 0}
+.cx h4{color:var(--rd);font-size:.85rem;margin-bottom:6px}.cx p{color:var(--tx2);font-size:.82rem;line-height:1.5}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}.hero h1{font-size:2rem}.sec,.hero{padding:20px}.stats{gap:12px}}
+</style>
+</head>
+<body>
+
+<div class="hero">
+<h1>Real-Time Train Weighbridge Analysis</h1>
+<p class="sub">A data engineering story — how 6,195 rows of noisy sensor data reveal a hidden train, resolve garbled OCR into wagon numbers, and pair each wagon with its weight. Every decision made row-by-row, zero look-ahead.</p>
+<div class="stats">
+<div class="st"><div class="n">6,195</div><div class="l">Sensor Rows</div></div>
+<div class="st"><div class="n">61</div><div class="l">Segments Found</div></div>
+<div class="st"><div class="n">59</div><div class="l">Wagons Resolved</div></div>
+<div class="st"><div class="n" style="color:var(--gn)">48/59</div><div class="l">Check Digit Pass</div></div>
+</div>
+</div>
+
+<!-- CH1: TRAIN -->
+<div class="sec">
+<div class="sec-t"><span class="nm">01</span>Train Structure Discovery</div>
+<p class="sec-d">By debouncing the dual-camera wagon_event signal (6 consecutive frames to confirm), we discover 61 segments in the data — the complete train composition.</p>
+<div class="cx"><h4>CONSTRAINT: Real-Time Processing</h4><p>Every decision row-by-row. No look-ahead. Each row arrives like a live stream.</p></div>
+<div class="g3">
+<div class="cd" style="text-align:center"><div style="font-size:2.5rem">&#128642;</div><h3>Engine</h3><div style="font-family:monospace;font-size:1.6rem;color:var(--rd)">2</div><p style="color:var(--tx2);font-size:.82rem;margin-top:6px">No OCR &middot; 0 tonnes</p></div>
+<div class="cd" style="text-align:center"><div style="font-size:2.5rem">&#128230;</div><h3>Cargo Wagons</h3><div style="font-family:monospace;font-size:1.6rem;color:var(--ac)">58</div><p style="color:var(--tx2);font-size:.82rem;margin-top:6px">73&ndash;95 tonnes &middot; OCR</p></div>
+<div class="cd" style="text-align:center"><div style="font-size:2.5rem">&#128721;</div><h3>Guard Van</h3><div style="font-family:monospace;font-size:1.6rem;color:var(--gn)">1</div><p style="color:var(--tx2);font-size:.82rem;margin-top:6px">22.6t &middot; 86041110281</p></div>
+</div>
+<h3 style="margin-bottom:10px">Train Composition (hover for details)</h3>
+<div class="tv" id="trV"></div>
+</div><div class="dv"></div>
+
+<!-- CH2: WEIGHT -->
+<div class="sec">
+<div class="sec-t"><span class="nm">02</span>Weight Detection &mdash; 4-Cycle Pattern</div>
+<p class="sec-d">The scale cycles weighing&rarr;weighing_over per axle-pair. After every 4th cycle, weight is locked. Engine = 0t (different axle config). Guard van = 22.6t (stability fallback).</p>
+<div class="g2">
+<div class="cd"><h3>Weight Distribution</h3><canvas id="wH"></canvas></div>
+<div class="cd"><h3>Detection Method</h3><canvas id="wP"></canvas></div>
+</div>
+</div><div class="dv"></div>
+
+<!-- CH3: OCR -->
+<div class="sec">
+<div class="sec-t"><span class="nm">03</span>Cracking the Number Format</div>
+<p class="sec-d">11-digit Indian Railway wagon number: TT&middot;OO&middot;RR&middot;YYYY&middot;C. Positions 1-6 constrained (PREFIX), 7-11 variable (SUFFIX).</p>
+<div class="g2">
+<div class="cd"><h3>Digit Variability</h3><canvas id="dV"></canvas></div>
+<div class="cd"><h3>Prefix Frequency</h3><canvas id="pB"></canvas></div>
+</div>
+</div><div class="dv"></div>
+
+<!-- CH4: CAMERA -->
+<div class="sec">
+<div class="sec-t"><span class="nm">04</span>Camera Consistency</div>
+<p class="sec-d">Two cameras, opposite sides. Whichever reads the SUFFIX more consistently becomes the authority for that wagon's number.</p>
+<div class="g2">
+<div class="cd"><h3>Consistency Winner</h3><canvas id="cP"></canvas></div>
+<div class="cd"><h3>Prefix Decision</h3><canvas id="pP"></canvas></div>
+</div>
+</div><div class="dv"></div>
+
+<!-- CH5: ALGORITHM -->
+<div class="sec">
+<div class="sec-t"><span class="nm">05</span>The Algorithm &mdash; PREFIX + SUFFIX</div>
+<p class="sec-d">The complete OCR resolution pipeline applied to each wagon's accumulated readings.</p>
+<div class="cd" style="max-width:750px;margin:0 auto 24px">
+<div class="fl">
+<div class="fs"><span class="sn">SUFFIX</span><div class="sb"><h4>Resolve last 5 digits</h4><p>Most repeated last-5 from the more consistent camera. Unique serial + check digit.</p></div></div>
+<div class="fs" style="border-left-color:var(--ac)"><span class="sn">PREFIX</span><div class="sb"><h4>Check 224422 &ge;70%</h4><p>If either camera reads 224422 in &ge;70% of 11-digit reads &rarr; confirmed default prefix.</p></div></div>
+<div class="fs" style="border-left-color:var(--gn)"><span class="sn">GUARD</span><div class="sb"><h4>Guard Van: 860411</h4><p>If 860411 dominates both cameras &rarr; brake van at rear.</p></div></div>
+<div class="fs" style="border-left-color:var(--am)"><span class="sn">DIFF</span><div class="sb"><h4>Different Allotment</h4><p>Consistent camera shows 22__22 (not 224422) &rarr; wagon from different zone.</p></div></div>
+<div class="fs"><span class="sn">BUILD</span><div class="sb"><h4>Combine PREFIX + SUFFIX = 11 digits</h4><p>Final wagon number ready for weight pairing via FIFO queue.</p></div></div>
+</div>
+</div>
+</div><div class="dv"></div>
+
+<!-- CH6: DIFF ALLOTMENT -->
+<div class="sec">
+<div class="sec-t"><span class="nm">06</span>Different Allotment Wagons</div>
+<p class="sec-d">10 wagons from different railway zones, mixed into the rake by the station engineer.</p>
+<div class="g2">
+<div class="cd"><h3>Allotment Breakdown</h3><canvas id="aP"></canvas></div>
+<div class="cd"><h3>Flagged Wagons</h3>
+<table class="dt"><tr><th>W#</th><th>Number</th><th>Zone</th><th>Prefix</th></tr>
+<tr><td>3</td><td>22262210564</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+<tr><td>8</td><td>22162210496</td><td>16</td><td><span class="bg di">221622</span></td></tr>
+<tr><td>13</td><td>22262210045</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+<tr><td>15</td><td>22262210090</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+<tr><td>17</td><td>22142210571</td><td>14</td><td><span class="bg di">221422</span></td></tr>
+<tr><td>31</td><td>22242210113</td><td>24</td><td><span class="bg di">222422</span></td></tr>
+<tr><td>40</td><td>22262210083</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+<tr><td>50</td><td>22242210595</td><td>24</td><td><span class="bg di">222422</span></td></tr>
+<tr><td>51</td><td>22262210038</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+<tr><td>55</td><td>22262210472</td><td>26</td><td><span class="bg di">222622</span></td></tr>
+</table></div>
+</div>
+</div><div class="dv"></div>
+
+<!-- CH7: SERIAL -->
+<div class="sec">
+<div class="sec-t"><span class="nm">07</span>Serial Number Pattern</div>
+<p class="sec-d">Resolved serials form a near-consecutive batch 1000&ndash;1060 — this validates the OCR resolution. Random noise wouldn't produce this.</p>
+<div class="cd"><canvas id="sB" style="max-height:220px"></canvas></div>
+</div><div class="dv"></div>
+
+<!-- CH8: OUTPUT -->
+<div class="sec">
+<div class="sec-t"><span class="nm">08</span>Final Output &mdash; 59 Wagon-Weight Pairs</div>
+<div class="cd" style="overflow-x:auto"><table class="dt" id="oT"><thead><tr><th>#</th><th>Wagon Number</th><th>Weight</th><th>Prefix</th><th>Method</th><th>Check</th></tr></thead><tbody></tbody></table></div>
+</div>
+
+<div style="padding:32px 60px;text-align:center;color:var(--tx2);font-size:.82rem">
+<div style="font-family:'Playfair Display',serif;font-size:1.1rem;color:var(--tx);margin-bottom:6px">Data tells the story. You just need to listen.</div>
+Row-by-Row Processing &middot; Zero Look-Ahead &middot; Camera Consistency &middot; PREFIX-SUFFIX Resolution
+</div>
+
+<script>
+const W=[{n:"22442210182",w:87.4,p:"224422",m:"DEFAULT"},{n:"22442210335",w:85.8,p:"224422",m:"DEFAULT"},{n:"22262210564",w:82.2,p:"222622",m:"DIFF"},{n:"22442210533",w:82.8,p:"224422",m:"DEFAULT"},{n:"22442210557",w:79.2,p:"224422",m:"DEFAULT"},{n:"22442210342",w:82.6,p:"224422",m:"DEFAULT"},{n:"22442210229",w:82.4,p:"224422",m:"DEFAULT"},{n:"22162210496",w:73.2,p:"221622",m:"DIFF"},{n:"22442210106",w:80.8,p:"224422",m:"DEFAULT"},{n:"22442210137",w:83.6,p:"224422",m:"DEFAULT"},{n:"22442210076",w:83.8,p:"224422",m:"DEFAULT"},{n:"22442210465",w:87.2,p:"224422",m:"DEFAULT"},{n:"22262210045",w:86.4,p:"222622",m:"DIFF"},{n:"22442210304",w:84.8,p:"224422",m:"DEFAULT"},{n:"22262210090",w:88.4,p:"222622",m:"DIFF"},{n:"22442210359",w:90.0,p:"224422",m:"DEFAULT"},{n:"22142210571",w:92.0,p:"221422",m:"DIFF"},{n:"22442210236",w:80.2,p:"224422",m:"DEFAULT"},{n:"22442210403",w:88.0,p:"224422",m:"DEFAULT"},{n:"22442210489",w:86.0,p:"224422",m:"DEFAULT"},{n:"22442210168",w:87.6,p:"224422",m:"DEFAULT"},{n:"22442210458",w:88.2,p:"224422",m:"DEFAULT"},{n:"22442210243",w:86.4,p:"224422",m:"DEFAULT"},{n:"22442210380",w:86.0,p:"224422",m:"DEFAULT"},{n:"22442210205",w:90.2,p:"224422",m:"DEFAULT"},{n:"22442210410",w:89.4,p:"224422",m:"DEFAULT"},{n:"22442210540",w:85.4,p:"224422",m:"DEFAULT"},{n:"22442210397",w:90.0,p:"224422",m:"DEFAULT"},{n:"22442210298",w:85.4,p:"224422",m:"DEFAULT"},{n:"22442210281",w:90.8,p:"224422",m:"DEFAULT"},{n:"22242210113",w:88.4,p:"222422",m:"DIFF"},{n:"22442210373",w:90.6,p:"224422",m:"DEFAULT"},{n:"22442210250",w:87.6,p:"224422",m:"DEFAULT"},{n:"22442210441",w:88.8,p:"224422",m:"DEFAULT"},{n:"22442210366",w:89.6,p:"224422",m:"DEFAULT"},{n:"22442210212",w:84.4,p:"224422",m:"DEFAULT"},{n:"22442210274",w:90.6,p:"224422",m:"DEFAULT"},{n:"22442210069",w:92.8,p:"224422",m:"DEFAULT"},{n:"22442221929",w:86.6,p:"224422",m:"DEFAULT"},{n:"22262210083",w:87.8,p:"222622",m:"DIFF"},{n:"22442210021",w:85.4,p:"224422",m:"DEFAULT"},{n:"22442210151",w:88.4,p:"224422",m:"DEFAULT"},{n:"22442210007",w:88.8,p:"224422",m:"DEFAULT"},{n:"22442210502",w:90.2,p:"224422",m:"DEFAULT"},{n:"22442210175",w:94.6,p:"224422",m:"DEFAULT"},{n:"22442210014",w:90.6,p:"224422",m:"DEFAULT"},{n:"22442210311",w:93.6,p:"224422",m:"DEFAULT"},{n:"22442210328",w:93.2,p:"224422",m:"DEFAULT"},{n:"22442210144",w:90.0,p:"224422",m:"DEFAULT"},{n:"22242210595",w:90.4,p:"222422",m:"DIFF"},{n:"22262210038",w:82.6,p:"222622",m:"DIFF"},{n:"22442210199",w:86.0,p:"224422",m:"DEFAULT"},{n:"22442210427",w:88.6,p:"224422",m:"DEFAULT"},{n:"22442210601",w:83.6,p:"224422",m:"DEFAULT"},{n:"22262210472",w:87.0,p:"222622",m:"DIFF"},{n:"22442210526",w:90.8,p:"224422",m:"DEFAULT"},{n:"22442210120",w:91.4,p:"224422",m:"DEFAULT"},{n:"22442210588",w:88.8,p:"224422",m:"DEFAULT"},{n:"86041110281",w:22.6,p:"860411",m:"GUARD"}];
+function ck(n){if(n.length!=11||!/^\d+$/.test(n))return false;const d=n.split('').map(Number);return(10-(3*(d[1]+d[3]+d[5]+d[7]+d[9])+d[0]+d[2]+d[4]+d[6]+d[8])%10)%10===d[10]}
+Chart.defaults.color='#94a3b8';Chart.defaults.borderColor='#1e2d3d';Chart.defaults.font.family="'DM Sans',sans-serif";
+const C={ac:'#3b82f6',ac2:'#818cf8',am:'#f59e0b',rd:'#ef4444',gn:'#10b981',pk:'#ec4899',pp:'#8b5cf6'};
+
+// Train vis
+const tv=document.getElementById('trV');
+for(let i=0;i<2;i++){const d=document.createElement('div');d.className='wb en';d.textContent='ENG';d.innerHTML+='<div class="tt">Engine '+(i+1)+'<br>No OCR, 0t</div>';tv.appendChild(d)}
+const ar=document.createElement('div');ar.style.cssText='color:var(--tx2);font-size:1rem;margin:0 3px';ar.textContent='\u2192';tv.appendChild(ar);
+W.forEach((w,i)=>{const d=document.createElement('div');d.className='wb '+(w.m==='GUARD'?'gv':w.m==='DIFF'?'di':'ca');d.textContent=w.m==='GUARD'?'GV':(i+1);d.innerHTML+='<div class="tt">W'+(i+1)+': '+w.n+'<br>'+w.w+'t \u00b7 '+w.p+' \u00b7 '+(ck(w.n)?'\u2713':'\u2717')+'</div>';tv.appendChild(d)});
+
+// Charts
+const wts=W.filter(w=>w.m!=='GUARD').map(w=>w.w);
+const bins=[70,75,80,85,90,95,100];const hd=bins.slice(0,-1).map((_,i)=>wts.filter(w=>w>=bins[i]&&w<bins[i+1]).length);
+new Chart(document.getElementById('wH'),{type:'bar',data:{labels:bins.slice(0,-1).map((b,i)=>b+'-'+bins[i+1]+'t'),datasets:[{data:hd,backgroundColor:C.ac+'cc',borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'Count'}}}}});
+new Chart(document.getElementById('wP'),{type:'doughnut',data:{labels:['4-Cycle (58 cargo)','Stability (guard van)','Engine (0t, excluded)'],datasets:[{data:[58,1,2],backgroundColor:[C.ac,C.gn,C.rd]}]},options:{plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}}}});
+new Chart(document.getElementById('dV'),{type:'bar',data:{labels:['C1','C2','C3','C4','C5','C6','C7','C8','C9','C10','C11'],datasets:[{data:[6,5,6,7,6,6,6,6,10,10,10],backgroundColor:[6,5,6,7,6,6,6,6,10,10,10].map(e=>e<=6?C.gn+'cc':C.rd+'cc'),borderRadius:6}]},options:{plugins:{legend:{display:false}},scales:{y:{title:{display:true,text:'Unique Digits'}}}}});
+const pd=[['224422',842,C.ac],['222622',123,C.am],['221622',26,C.am],['222422',23,C.am],['860411',22,C.gn],['221422',21,C.am],['228622',19,C.am],['222442',14,C.rd]];
+new Chart(document.getElementById('pB'),{type:'bar',data:{labels:pd.map(p=>p[0]),datasets:[{data:pd.map(p=>p[1]),backgroundColor:pd.map(p=>p[2]+'cc'),borderRadius:6}]},options:{indexAxis:'y',plugins:{legend:{display:false}}}});
+new Chart(document.getElementById('cP'),{type:'doughnut',data:{labels:['Camera 1 (22)','Camera 2 (9)','Tie (28)'],datasets:[{data:[22,9,28],backgroundColor:[C.pp,C.pk,'#475569']}]},options:{plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}}}});
+new Chart(document.getElementById('pP'),{type:'doughnut',data:{labels:['Default 224422 (48)','Diff Allotment (10)','Guard Van (1)'],datasets:[{data:[48,10,1],backgroundColor:[C.ac,C.am,C.gn]}]},options:{plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}}}});
+new Chart(document.getElementById('aP'),{type:'doughnut',data:{labels:['22-26-22 (6)','22-24-22 (2)','22-16-22 (1)','22-14-22 (1)'],datasets:[{data:[6,2,1,1],backgroundColor:[C.am,C.ac2,C.pk,C.gn]}]},options:{plugins:{legend:{position:'bottom',labels:{padding:10,usePointStyle:true}}}}});
+const sr=W.filter(w=>w.p!=='860411').map(w=>parseInt(w.n.slice(6,10)));
+new Chart(document.getElementById('sB'),{type:'bar',data:{labels:sr.map((_,i)=>'W'+(i+1)),datasets:[{data:sr,backgroundColor:sr.map(s=>s>=1000&&s<=1060?C.ac+'cc':C.rd+'cc'),borderRadius:3}]},options:{plugins:{legend:{display:false}},scales:{y:{min:900,title:{display:true,text:'Serial #'}}}}});
+
+// Output table
+const tb=document.querySelector('#oT tbody');
+W.forEach((w,i)=>{const c=ck(w.n);const mc=w.m==='DIFF'?'di':w.m==='GUARD'?'gu':'df';
+tb.innerHTML+='<tr><td>'+(i+1)+'</td><td>'+w.n+'</td><td>'+w.w+'</td><td>'+w.p+'</td><td><span class="bg '+mc+'">'+w.m+'</span></td><td><span class="bg '+(c?'pa':'fa')+'">'+(c?'PASS':'FAIL')+'</span></td></tr>'});
+</script>
+</body>
+</html>
